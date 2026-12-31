@@ -1560,12 +1560,20 @@ function sendToWhatsApp() {
   }
 
   const name = document.getElementById("customerName").value.trim();
-  const phone = document.getElementById("customerPhone").value.trim();
+  const rawPhone = document.getElementById("customerPhone").value.trim();
+  const phone = rawPhone.replace(/[\s-]/g, "");
   const address = document.getElementById("customerAddress").value.trim();
   const notes = document.getElementById("customerNotes").value.trim();
+  const paymentMethod = document.getElementById("paymentMethod")?.value || "cash";
+  const paymentRef = document.getElementById("paymentRef")?.value.trim() || "";
 
   if (!name || !isValidEgyptianPhone(phone) || (orderType === "delivery" && !address)) {
     alert("تأكد من إدخال الاسم، ورقم موبايل مصري صحيح (11 رقم يبدأ بـ 010/011/012/015)، وتفاصيل العنوان للدليفري.");
+    return;
+  }
+
+  if (paymentMethod === "p2p" && paymentRef.length < 4) {
+    alert("من فضلك اكتب آخر 4 أرقام أو مرجع تحويل P2P لتأكيد الطلب.");
     return;
   }
 
@@ -1585,7 +1593,10 @@ function sendToWhatsApp() {
     "------------------------",
     `نوع الطلب: ${orderType === "delivery" ? "دليفري 🛵" : "استلام من الفرع 🏃"}`,
     `الاسم: ${name}`,
-    `رقم الموبايل: ${phone}`
+    `رقم الموبايل: ${phone}`,
+    paymentMethod === "p2p"
+      ? `طريقة الدفع: تحويل P2P (مرجع/آخر 4 أرقام: ${paymentRef})`
+      : "طريقة الدفع: كاش"
   ];
 
   if (orderType === "delivery") {
