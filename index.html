@@ -950,7 +950,22 @@
             <span id="modalTotal">0 ج.م</span>
           </div>
         </div>
+<div id="p2pBox" style="margin:12px 0;padding:12px;border:1px solid #444;border-radius:10px;background:#181818;">
+  <label for="paymentMethod" style="display:block;margin-bottom:6px;font-weight:600;">طريقة الدفع</label>
+  <select id="paymentMethod" onchange="toggleP2pFields()" style="width:100%;padding:8px;border-radius:8px;margin-bottom:8px;">
+    <option value="cash">كاش (عند الاستلام أو التسليم)</option>
+    <option value="p2p">تحويل P2P (InstaPay / Vodafone Cash)</option>
+  </select>
 
+  <div id="p2pDetails" style="display:none;">
+    <div style="font-size:13px;line-height:1.7;margin-bottom:8px;">
+      حوّل على رقم/محفظة الفرع: <strong>201094317785</strong>
+      <button type="button" onclick="copyP2pTarget()" style="margin-right:8px;padding:3px 8px;cursor:pointer;">نسخ الرقم</button>
+    </div>
+    <label for="paymentRef" style="display:block;margin-bottom:4px;font-size:13px;">آخر 4 أرقام من المحول / مرجع التحويل</label>
+    <input id="paymentRef" type="text" maxlength="20" placeholder="مثال: 4821 أو رقم المرجع" style="width:100%;padding:8px;border-radius:8px;">
+  </div>
+</div>
         <button class="whatsapp-btn" onclick="sendToWhatsApp()">إرسال الطلب عبر واتساب</button>
       </div>
     </div>
