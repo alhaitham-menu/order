@@ -1461,7 +1461,97 @@
   const normalized = phone.replace(/[\s-]/g, "");
   return /^(010|011|012|015)\d{8}$/.test(normalized);
 }
+function toggleP2pFields() {
+  const method = document.getElementById("paymentMethod")?.value || "cash";
+  const box = document.getElementById("p2pDetails");
+  if (box) box.style.display = method === "p2p" ? "block" : "none";
+}
 
+function copyP2pTarget() {
+  const target = "201094317785";
+  if (navigator.clipboard?.writeText) {
+    navigator.clipboard.writeText(target).catch(() => {});
+  }
+  alert(`تم نسخ رقم التحويل: ${target}`);
+}
+
+function sendToWhatsApp() {
+  const items = Object.values(cart);
+  if (!items.length) {
+    alert("من فضلك أضف صنفاً واحداً على الأقل للسلة.");
+    return;
+  }
+
+  const name = document.getElementById("customerName").value.trim();
+  const rawPhone = document.getElementById("customerPhone").value.trim();
+  const phone = rawPhone.replace(/[\s-]/g, "");
+  const address = document.getElementById("customerAddress").value.trim();
+  const notes = document.getElementById("customerNotes").value.trim();
+  const paymentMethod = document.getElementById("paymentMethod")?.value || "cash";
+  const paymentRef = document.getElementById("paymentRef")?.value.trim() || "";
+
+  if (!name || !isValidEgyptianPhone(phone) || (orderType === "delivery" && !address)) {
+    alert("تأكد من إدخال الاسم، ورقم موبايل مصري صحيح (11 رقم يبدأ بـ 010/011/012/015)، وتفاصيل العنوان للدليفري.");
+    return;
+  }
+
+  if (paymentMethod === "p2p" && paymentRef.length < 4) {
+    alert("من فضلك اكتب آخر 4 أرقام أو مرجع تحويل P2P لتأكيد الطلب.");
+    return;
+  }
+
+  const subtotal = items.reduce((sum, i) => sum + i.qty * i.price, 0);
+  const zone = DELIVERY_ZONES[deliveryZone];
+
+  const cooldownKey = `order_cd_${phone}`;
+  const lastOrderTime = Number(localStorage.getItem(cooldownKey) || 0);
+  const now = Date.now();
+  if (now - lastOrderTime < 10 * 60 * 1000) {
+    alert("تم إرسال طلب مؤخراً من هذا الرقم. انتظر قليلاً أو تواصل مع الفرع مباشرة.");
+    return;
+  }
+
+  const lines = [
+    "طلب جديد - مطعم الهيثم السوري (الفردوس)",
+    "------------------------",
+    `نوع الطلب: ${orderType === "delivery" ? "دليفري 🛵" : "استلام من الفرع 🏃"}`,
+    `الاسم: ${name}`,
+    `رقم الموبايل: ${phone}`,
+    paymentMethod === "p2p"
+      ? `طريقة الدفع: تحويل P2P (مرجع/آخر 4 أرقام: ${paymentRef})`
+      : "طريقة الدفع: كاش"
+  ];
+
+  if (orderType === "delivery") {
+    lines.push(`منطقة التوصيل: ${zone.label}`);
+    lines.push(`تفاصيل العنوان: ${address}`);
+  }
+  if (notes) lines.push(`ملاحظات: ${notes}`);
+
+  lines.push("------------------------", "الأصناف:");
+  items.forEach(item => {
+    const sizeText = item.sizeLabel ? ` (${item.sizeLabel})` : "";
+    lines.push(`• ${item.name}${sizeText} × ${item.qty} = ${item.price * item.qty} ج.م`);
+  });
+
+  lines.push("------------------------", `إجمالي الأصناف: ${subtotal} ج.م`);
+  if (orderType === "delivery") {
+    if (deliveryZone === "outside") {
+      lines.push("رسوم التوصيل (خارج المدينة): تُحدد حسب المسافة");
+      lines.push(`الإجمالي المبدئي: ${subtotal} ج.م + التوصيل`);
+    } else {
+      lines.push(`رسوم التوصيل (${zone.label}): ${zone.fee} ج.م`);
+      lines.push(`الإجمالي النهائي: ${subtotal + zone.fee} ج.م`);
+    }
+  } else {
+    lines.push(`الإجمالي النهائي: ${subtotal} ج.م`);
+  }
+  lines.push("تنبيه: يرجى تأكيد الطلب قبل التحضير.");
+
+  localStorage.setItem(cooldownKey, String(now));
+  const text = encodeURIComponent(lines.join("\n"));
+  window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${text}`, "_blank");
+}
 function sendToWhatsApp() {
   const items = Object.values(cart);
   if (!items.length) {
